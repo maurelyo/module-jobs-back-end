@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class UnidadeFederativaEntity extends Model
 {
+    const ID_UNIDADE_FEDERATIVA_DF = 7;
+
     /**
      * @var string
      */

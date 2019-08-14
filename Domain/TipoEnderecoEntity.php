@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class TipoEnderecoEntity extends Model
 {
+    const ID_TIPO_ENDERECO_RESIDENCIAL = 1;
+
     /**
      * @var string
      */

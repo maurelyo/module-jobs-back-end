@@ -37,7 +37,7 @@ class EnderecoValidate extends AbstractValidate
     private function validarTipoEndereco($arrParams): void
     {
         if (Validator::make($arrParams,
-            ['id_tipo_endereco' => 'required|integer|exists:tb_tipo_endereco'])->fails()
+            ['id_tipo_endereco' => 'nullable|integer|exists:tb_tipo_endereco'])->fails()
         ) {
             throw new BusinessException(BusinessException::INVALID_PARAM, 'Tipo de Endereço');
         }
@@ -50,7 +50,7 @@ class EnderecoValidate extends AbstractValidate
     private function validarUnidadeFederativa($arrParams): void
     {
         if (Validator::make($arrParams,
-            ['id_unidade_federativa' => 'required|integer|exists:tb_unidade_federativa'])->fails()
+            ['id_unidade_federativa' => 'nullable|integer|exists:tb_unidade_federativa'])->fails()
         ) {
             throw new BusinessException(BusinessException::INVALID_PARAM, 'Unidade Federativa');
         }

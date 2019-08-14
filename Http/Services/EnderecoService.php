@@ -5,6 +5,8 @@ namespace App\Modules\Endereco\Http\Services;
 use App\Core\Exceptions\BusinessException;
 use App\Modules\Endereco\Domain\EnderecoEntity;
 use App\Modules\Endereco\Domain\EnderecoRepository;
+use App\Modules\Endereco\Domain\TipoEnderecoEntity;
+use App\Modules\Endereco\Domain\UnidadeFederativaEntity;
 use App\Modules\Endereco\Validate\EnderecoValidate;
 use DateTime;
 use Exception;
@@ -108,9 +110,9 @@ class EnderecoService
      */
     private function popular(EnderecoEntity $objEndereco, array $arrParams)
     {
-        $objEndereco->id_tipo_endereco      = (int) $arrParams['id_tipo_endereco'];
-        $objEndereco->id_unidade_federativa = (int) $arrParams['id_unidade_federativa'];
-        $objEndereco->co_cep                = $arrParams['co_cep'] ?? null;;
+        $objEndereco->id_tipo_endereco      = (int) $arrParams['id_tipo_endereco'] ?? TipoEnderecoEntity::ID_TIPO_ENDERECO_RESIDENCIAL;
+        $objEndereco->id_unidade_federativa = (int) $arrParams['id_unidade_federativa'] ?? UnidadeFederativaEntity::ID_UNIDADE_FEDERATIVA_DF;
+        $objEndereco->co_cep                = $arrParams['co_cep'] ?? null;
         $objEndereco->ds_logradouro         = $arrParams['ds_logradouro'];
         $objEndereco->co_numero             = $arrParams['co_numero'];
         $objEndereco->no_cidade             = $arrParams['no_cidade'];
