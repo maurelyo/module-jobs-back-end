@@ -3,14 +3,13 @@
 
 namespace App\Modules\Endereco\Database\Seeds;
 
+use App\Core\Domain\RoleEntity;
 use DateTime;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 class ModulePermissionSeeder extends Seeder
 {
-    const GUARD_NAME = 'api';
-
     public function run()
     {
         $array = [
@@ -25,7 +24,7 @@ class ModulePermissionSeeder extends Seeder
         foreach ($array as $strName) {
             DB::table('permissions')->insert([
                 'name' => $strName,
-                'guard_name' => self::GUARD_NAME,
+                'guard_name' => RoleEntity::GUARD_NAME,
                 'created_at' => new DateTime,
                 'updated_at' => new DateTime,
             ]);
