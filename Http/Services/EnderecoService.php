@@ -110,14 +110,20 @@ class EnderecoService
      */
     private function popular(EnderecoEntity $objEndereco, array $arrParams)
     {
-        $objEndereco->id_tipo_endereco      = (int) $arrParams['id_tipo_endereco'] ?? TipoEnderecoEntity::ID_TIPO_ENDERECO_RESIDENCIAL;
-        $objEndereco->id_unidade_federativa = (int) $arrParams['id_unidade_federativa'] ?? UnidadeFederativaEntity::ID_UNIDADE_FEDERATIVA_DF;
-        $objEndereco->co_cep                = $arrParams['co_cep'] ?? null;
+        if (!isset($arrParams['id_tipo_endereco']) || empty($arrParams['id_tipo_endereco'])) {
+            $arrParams['id_tipo_endereco'] = TipoEnderecoEntity::ID_TIPO_ENDERECO_RESIDENCIAL;
+        }
+        if (!isset($arrParams['id_unidade_federativa']) || empty($arrParams['id_unidade_federativa'])) {
+            $arrParams['id_unidade_federativa'] = UnidadeFederativaEntity::ID_UNIDADE_FEDERATIVA_DF;
+        }
+        $objEndereco->id_tipo_endereco = (int)$arrParams['id_tipo_endereco'];
+        $objEndereco->id_unidade_federativa = (int)$arrParams['id_unidade_federativa'];
+        $objEndereco->co_cep = isset($arrParams['co_cep']) ? $arrParams['co_cep'] : null;
         $objEndereco->ds_logradouro         = $arrParams['ds_logradouro'];
         $objEndereco->co_numero             = $arrParams['co_numero'];
         $objEndereco->no_cidade             = $arrParams['no_cidade'];
         $objEndereco->no_bairro             = $arrParams['no_bairro'];
-        $objEndereco->ds_referencia         = $arrParams['ds_referencia'] ?? null;
+        $objEndereco->ds_referencia = isset($arrParams['ds_referencia']) ? $arrParams['ds_referencia'] : null;
         $objEndereco->dt_alteracao          = new DateTime;
         $objEndereco->id_usuario            = Auth::user()->getAuthIdentifier();
     }
