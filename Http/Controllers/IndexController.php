@@ -31,7 +31,7 @@ class IndexController extends Controller
      */
     public function index()
     {
-        return new EnderecoResourceCollection($this->enderecoService->listar()->paginate());
+        return new EnderecoResourceCollection($this->enderecoService->listar()->get());
     }
 
     /**
