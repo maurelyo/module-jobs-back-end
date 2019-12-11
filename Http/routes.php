@@ -7,12 +7,9 @@ Route::group(['middleware' => ['api']], function () {
     // private routes
     Route::middleware('auth')->group(function () {
         Route::get('/',                     'IndexController@index');
-        Route::get('/{endereco}',           'IndexController@show');
+        Route::get('/{importacao}', 'IndexController@show');
         Route::post('/',                    'IndexController@store');
-        Route::put('/{endereco}',           'IndexController@update');
-        Route::delete('/{endereco}',        'IndexController@destroy');
-
-        Route::get('/tipo-endereco',        'TipoEnderecoController@index');
-        Route::get('/unidade-federativa',   'UnidadeFederativaController@index');
+        Route::put('/{importacao}', 'IndexController@update');
+        Route::delete('/{importacao}', 'IndexController@destroy');
     });
 });

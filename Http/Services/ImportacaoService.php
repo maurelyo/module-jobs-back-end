@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Modules\Importacao\Http\Services;
+
+use App\Core\Exceptions\BusinessException;
+use App\Modules\Importacao\Domain\ImportacaoEntity;
+use App\Modules\Importacao\Domain\ImportacaoRepository;
+use App\Modules\Importacao\Validate\ImportacaoValidate;
+use DateTime;
+use Exception;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * Class ImportacaoService
+ * @package App\Modules\Importacao\Http\Services
+ */
+class ImportacaoService
+{
+    /**
+     * @var ImportacaoRepository
+     */
+    private $importacaoRepository;
+    /**
+     * @var ImportacaoValidate
+     */
+    private $importacaoValidate;
+
+    /**
+     * ImportacaoService constructor.
+     * @param ImportacaoRepository $importacaoRepository
+     * @param ImportacaoValidate $importacaoValidate
+     */
+    public function __construct(
+        ImportacaoRepository $importacaoRepository,
+        ImportacaoValidate $importacaoValidate
+    )
+    {
+        $this->importacaoRepository = $importacaoRepository;
+        $this->importacaoValidate = $importacaoValidate;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function listar()
+    {
+        return $this->importacaoRepository->all();
+    }
+
+    /**
+     * @param array $arrParams
+     * @return ImportacaoEntity
+     * @throws Exception
+     */
+    public function cadastrar(array $arrParams = array())
+    {
+        $this->importacaoValidate->validar($arrParams);
+        $objImportacao = new ImportacaoEntity();
+        $this->popular($objImportacao, $arrParams);
+        $objImportacao->save();
+        return $objImportacao;
+    }
+
+    /**
+     * @param ImportacaoEntity $objImportacao
+     * @param array $arrParams
+     * @throws Exception
+     */
+    private function popular(ImportacaoEntity $objImportacao, array $arrParams)
+    {
+        $objImportacao->no_importacao = $arrParams['no_importacao'];
+        $objImportacao->ds_cabecalho = $arrParams['ds_cabecalho'];
+        $objImportacao->in_permite_idoso = $arrParams['in_permite_idoso'];
+        $objImportacao->in_importar_telefone = $arrParams['in_importar_telefone'];
+        $objImportacao->in_importar_email = $arrParams['in_importar_email'];
+        $objImportacao->in_importar_endereco = $arrParams['in_importar_endereco'];
+        $objImportacao->qt_sucesso = isset($arrParams['qt_sucesso']) ? $arrParams['qt_sucesso'] : null;
+        $objImportacao->qt_falha = isset($arrParams['qt_falha']) ? $arrParams['qt_falha'] : null;
+        $objImportacao->dt_alteracao = new DateTime;
+        $objImportacao->id_usuario = Auth::user()->getAuthIdentifier();
+    }
+
+    /**
+     * @param $id
+     * @param array $arrParams
+     * @return mixed
+     * @throws Exception
+     */
+    public function alterar($id, array $arrParams = array())
+    {
+        $this->importacaoValidate->validar($arrParams);
+        $objImportacao = $this->recuperar($id);
+        $this->popular($objImportacao, $arrParams);
+        $objImportacao->save();
+        return $objImportacao;
+    }
+
+    /**
+     * @param $id
+     * @return ImportacaoEntity
+     */
+    public function recuperar($id): ImportacaoEntity
+    {
+        $this->importacaoValidate->validarUuid($id);
+        $objImportacao = $this->importacaoRepository->find($id);
+        if (!$objImportacao) {
+            throw new BusinessException(BusinessException::INVALID_ID, 'Importação', 404);
+        }
+        return $objImportacao;
+    }
+
+    /**
+     * @param $id
+     * @return mixed
+     * @throws Exception
+     */
+    public function excluir($id)
+    {
+        $objImportacao = $this->recuperar($id);
+        $this->importacaoRepository->delete($id);
+        return $objImportacao;
+    }
+}

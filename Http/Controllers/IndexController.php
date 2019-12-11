@@ -1,80 +1,79 @@
 <?php
 
-namespace App\Modules\Endereco\Http\Controllers;
+namespace App\Modules\Importacao\Http\Controllers;
 
 use App\Core\Http\Controllers\Controller;
-use App\Modules\Endereco\Http\Resources\EnderecoResource;
-use App\Modules\Endereco\Http\Resources\EnderecoResourceCollection;
-use App\Modules\Endereco\Http\Services\EnderecoService;
+use App\Modules\Importacao\Http\Resources\ImportacaoResource;
+use App\Modules\Importacao\Http\Resources\ImportacaoResourceCollection;
+use App\Modules\Importacao\Http\Services\ImportacaoService;
 use Exception;
 use Illuminate\Http\Request;
 
 class IndexController extends Controller
 {
     /**
-     * @var EnderecoService
+     * @var ImportacaoService
      */
-    private $enderecoService;
+    private $importacaoService;
 
     /**
-     * EnderecoController constructor.
-     * @param EnderecoService $enderecoService
+     * ImportacaoController constructor.
+     * @param ImportacaoService $importacaoService
      */
-    public function __construct(EnderecoService $enderecoService)
+    public function __construct(ImportacaoService $importacaoService)
     {
-        $this->enderecoService = $enderecoService;
+        $this->importacaoService = $importacaoService;
     }
 
     /**
-     * Lista Enderecos
-     * @return EnderecoResourceCollection
+     * Lista Importacaos
+     * @return ImportacaoResourceCollection
      */
     public function index()
     {
-        return new EnderecoResourceCollection($this->enderecoService->listar()->get());
+        return new ImportacaoResourceCollection($this->importacaoService->listar()->get());
     }
 
     /**
      * @param Request $request
-     * @return EnderecoResource
+     * @return ImportacaoResource
      * @throws Exception
      */
     public function store(Request $request)
     {
-        return new EnderecoResource($this->enderecoService->cadastrar($request->all()));
+        return new ImportacaoResource($this->importacaoService->cadastrar($request->all()));
     }
 
     /**
      * @param $id
      * @param Request $request
-     * @return EnderecoResource
+     * @return ImportacaoResource
      * @throws Exception
      */
     public function update($id, Request $request)
     {
-        return new EnderecoResource($this->enderecoService->alterar($id, $request->all()));
+        return new ImportacaoResource($this->importacaoService->alterar($id, $request->all()));
     }
-
 
     /**
      * Remove the specified resource from storage.
      *
      * @param $id
-     * @return EnderecoResource
+     * @return ImportacaoResource
      * @throws Exception
      */
     public function destroy($id)
     {
-        return new EnderecoResource($this->enderecoService->excluir($id));
+        return new ImportacaoResource($this->importacaoService->excluir($id));
     }
 
     /**
      * @param $id
-     * @return EnderecoResource
+     * @return ImportacaoResource
      * @throws Exception
      */
     public function show($id)
     {
-        return new EnderecoResource($this->enderecoService->recuperar($id));
+        return new ImportacaoResource($this->importacaoService->recuperar($id));
     }
 }

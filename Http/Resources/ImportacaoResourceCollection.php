@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Modules\Endereco\Http\Resources;
+namespace App\Modules\Importacao\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-class UnidadeFederativaCollection extends ResourceCollection
+class ImportacaoResourceCollection extends ResourceCollection
 {
     /**
      * Transform the resource collection into an array.
