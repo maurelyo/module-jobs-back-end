@@ -98,7 +98,7 @@ class ImportacaoValidate extends AbstractValidate
      * @param $arrParams
      * @throws BusinessException
      */
-    protected function validarQuantidadeSucesso($arrParams): void
+    public function validarQuantidadeSucesso($arrParams): void
     {
         if (Validator::make($arrParams,
             ['qt_sucesso' => 'nullable|integer'])->fails()
@@ -111,7 +111,7 @@ class ImportacaoValidate extends AbstractValidate
      * @param $arrParams
      * @throws BusinessException
      */
-    protected function validarQuantidadeFalha($arrParams): void
+    public function validarQuantidadeFalha($arrParams): void
     {
         if (Validator::make($arrParams,
             ['qt_falha' => 'nullable|integer'])->fails()
