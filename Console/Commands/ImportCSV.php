@@ -21,6 +21,7 @@ use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Webpatser\Uuid\Uuid;
 
 
@@ -190,7 +191,11 @@ class ImportCSV extends Command
             $chunk++;
             try {
                 if ((!isset($arrCliente[self::NO_COL_NOME]) || empty($arrCliente[self::NO_COL_NOME])) ||
-                    (!isset($arrCliente[self::NO_COL_CPF]) || empty($arrCliente[self::NO_COL_CPF]))
+                    (!isset($arrCliente[self::NO_COL_CPF]) || empty($arrCliente[self::NO_COL_CPF])) ||
+                    !Validator::make(
+                        ['co_cpf' => preg_replace("/\D+/", "", $arrCliente[self::NO_COL_CPF])],
+                        ['co_cpf' => 'exists:tb_cliente,co_cpf']
+                    )->fails()
                 ) {
                     $skipped++;
                     continue;
