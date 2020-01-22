@@ -101,7 +101,7 @@ class ImportacaoService
      * @return ImportacaoEntity
      * @throws Exception
      */
-    public function alterarPatch($id, array $arrParams = array()): ImportacaoEntity
+    public function alterarPosCarga($id, array $arrParams = array()): ImportacaoEntity
     {
         $objImportacao = ImportacaoEntity::find($id);//$this->recuperar($id);
 

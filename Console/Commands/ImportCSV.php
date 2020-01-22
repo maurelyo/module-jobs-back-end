@@ -133,7 +133,7 @@ class ImportCSV extends Command
             $arrResult = $this->insert($arrCarga, $strIdImportacao);
 
             DB::commit();
-            $importacaoService->alterarPatch($strIdImportacao, $arrResult);
+            $importacaoService->alterarPosCarga($strIdImportacao, $arrResult);
         } catch (Exception $exception) {
             DB::rollBack();
             Log::error('Falha ao importar CSV: ' . $exception->getMessage());
