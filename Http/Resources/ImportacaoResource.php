@@ -24,6 +24,7 @@ class ImportacaoResource extends JsonResource
             'in_importar_endereco' => $this->in_importar_endereco,
             'qt_sucesso' => $this->qt_sucesso,
             'qt_falha' => $this->qt_falha,
+            'dt_cadastro' => $this->dt_cadastro,
             'dt_alteracao'          => $this->dt_alteracao,
             'id_usuario'            => $this->id_usuario,
         ];

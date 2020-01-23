@@ -57,6 +57,7 @@ class ImportacaoService
         $this->importacaoValidate->validar($arrParams);
         $objImportacao = new ImportacaoEntity();
         $this->popular($objImportacao, $arrParams);
+        $objImportacao->dt_cadastro = new DateTime;
         $objImportacao->save();
         return $objImportacao;
     }
