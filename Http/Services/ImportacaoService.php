@@ -77,7 +77,6 @@ class ImportacaoService
         $objImportacao->in_importar_endereco = $arrParams['in_importar_endereco'];
         $objImportacao->qt_sucesso = isset($arrParams['qt_sucesso']) ? $arrParams['qt_sucesso'] : null;
         $objImportacao->qt_falha = isset($arrParams['qt_falha']) ? $arrParams['qt_falha'] : null;
-        $objImportacao->dt_alteracao = new DateTime;
         $objImportacao->id_usuario = Auth::user()->getAuthIdentifier();
     }
 
