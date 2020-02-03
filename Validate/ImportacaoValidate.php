@@ -56,7 +56,7 @@ class ImportacaoValidate extends AbstractValidate
      */
     private function validarPermiteIdoso($arrParams): void
     {
-        if (Validator::make($arrParams, ['in_permite_idoso' => 'required|string'])->fails()) {
+        if (Validator::make($arrParams, ['in_permite_idoso' => 'required|boolean'])->fails()) {
             throw new BusinessException(BusinessException::INVALID_PARAM, 'Idoso');
         }
     }
@@ -67,7 +67,7 @@ class ImportacaoValidate extends AbstractValidate
      */
     private function validarImportarTelefone($arrParams): void
     {
-        if (Validator::make($arrParams, ['in_importar_telefone' => 'required|string'])->fails()) {
+        if (Validator::make($arrParams, ['in_importar_telefone' => 'required|boolean'])->fails()) {
             throw new BusinessException(BusinessException::INVALID_PARAM, 'Importar Telefone');
         }
     }
@@ -78,7 +78,7 @@ class ImportacaoValidate extends AbstractValidate
      */
     private function validarImportarEmail($arrParams): void
     {
-        if (Validator::make($arrParams, ['in_importar_email' => 'required|string'])->fails()) {
+        if (Validator::make($arrParams, ['in_importar_email' => 'required|boolean'])->fails()) {
             throw new BusinessException(BusinessException::INVALID_PARAM, 'Importar E-mail');
         }
     }
@@ -89,7 +89,7 @@ class ImportacaoValidate extends AbstractValidate
      */
     private function validarImportarEndereco($arrParams): void
     {
-        if (Validator::make($arrParams, ['in_importar_endereco' => 'required|string'])->fails()) {
+        if (Validator::make($arrParams, ['in_importar_endereco' => 'required|boolean'])->fails()) {
             throw new BusinessException(BusinessException::INVALID_PARAM, 'Importar Endereço');
         }
     }
