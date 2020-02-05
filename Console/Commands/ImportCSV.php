@@ -14,8 +14,9 @@ use App\Modules\Contato\Domain\TipoTelefoneEntity;
 use App\Modules\Endereco\Domain\EnderecoEntity;
 use App\Modules\Endereco\Domain\TipoEnderecoEntity;
 use App\Modules\Importacao\Domain\ImportacaoClienteEntity;
+use App\Modules\Importacao\Domain\ImportacaoEntity;
 use App\Modules\Importacao\Http\Services\ImportacaoService;
-use App\Modules\Importacao\Validate\ImportacaoValidate;
+use DateInterval;
 use DateTime;
 use Exception;
 use Illuminate\Console\Command;
@@ -35,6 +36,7 @@ class ImportCSV extends Command
     const ID_USUARIO = 2;
     const RANGE_CHUNK_INSERT = 7;
     const ID_CONFIG_ATLAS = 'dbc53bcb-ab57-4db8-b7b3-46955a7ff2f4';
+    const IDADE_IDOSO = 65;
 
     // Definição das colunas de dados pessoais
     const NO_COL_CPF = 'co_cpf';
@@ -104,25 +106,36 @@ class ImportCSV extends Command
     ];
 
     /**
+     * @var ImportacaoService
+     */
+    private $importacaoService;
+
+    /**
+     * @var ImportacaoEntity
+     */
+    private $objImportacao;
+
+    /**
      * Create a new command instance.
      *
-     * @return void
+     * ImportCSV constructor.
+     * @param ImportacaoService $importacaoService
      */
-    public function __construct()
+    public function __construct(ImportacaoService $importacaoService)
     {
         parent::__construct();
+        $this->importacaoService = $importacaoService;
     }
 
     /**
      * Execute the console command.
      *
-     * @param ImportacaoService $importacaoService
      */
-    public function handle(ImportacaoService $importacaoService)
+    public function handle()
     {
         DB::beginTransaction();
         try {
-            $strIdImportacao = $this->argument('id_importacao');
+            $this->objImportacao = $this->importacaoService->recuperar($this->argument('id_importacao'));
             $strNoArquivo = $this->argument('no_hash_anexo');
 
             $filePath = storage_path('app') . '/' . $strNoArquivo;
@@ -130,10 +143,10 @@ class ImportCSV extends Command
             $arrCarga = $this->csvToArray($filePath);
 
             Log::info('Carregamento do arquivo realizado: ' . count($arrCarga) . ' linhas.');
-            $arrResult = $this->insert($arrCarga, $strIdImportacao);
+            $arrResult = $this->insert($arrCarga);
 
             DB::commit();
-            $importacaoService->alterarPosCarga($strIdImportacao, $arrResult);
+            $this->importacaoService->alterarPosCarga($this->objImportacao->id_importacao, $arrResult);
         } catch (Exception $exception) {
             DB::rollBack();
             Log::error('Falha ao importar CSV: ' . $exception->getMessage());
@@ -176,10 +189,9 @@ class ImportCSV extends Command
 
     /**
      * @param array $arrCarga
-     * @param string|null $strIdImportacao
      * @return array
      */
-    private function insert(array $arrCarga = [], string $strIdImportacao = null)
+    private function insert(array $arrCarga = [])
     {
         $sucesso = 0;
         $falha = 0;
@@ -195,19 +207,26 @@ class ImportCSV extends Command
                     !Validator::make(
                         ['co_cpf' => preg_replace("/\D+/", "", $arrCliente[self::NO_COL_CPF])],
                         ['co_cpf' => 'exists:tb_cliente,co_cpf']
-                    )->fails()
+                    )->fails() ||
+                    !$this->permiteCadastrarPelaIdade($arrCliente)
                 ) {
                     $skipped++;
                     continue;
                 }
 
-                $cliente = $this->cadastrarCliente($arrCliente, $strIdImportacao);
+                $cliente = $this->cadastrarCliente($arrCliente);
 
-                $this->cadastrarEndereco($cliente, $arrCliente);
+                if ($this->objImportacao->in_importar_endereco) {
+                    $this->cadastrarEndereco($cliente, $arrCliente);
+                }
 
-                $this->cadastrarTelefone($cliente, $arrCliente);
+                if ($this->objImportacao->in_importar_telefone) {
+                    $this->cadastrarTelefone($cliente, $arrCliente);
+                }
 
-                $this->cadastrarEmail($cliente, $arrCliente);
+                if ($this->objImportacao->in_importar_email) {
+                    $this->cadastrarEmail($cliente, $arrCliente);
+                }
 
                 $sucesso++;
                 if ($chunk === self::RANGE_CHUNK_INSERT) {
@@ -234,18 +253,17 @@ class ImportCSV extends Command
     }
 
     /**
-     * @param $arrCliente
-     * @param string|null $strIdImportacao
+     * @param array $arrCliente
      * @return ClienteEntity
      * @throws Exception
      */
-    private function cadastrarCliente($arrCliente, string $strIdImportacao = null): ClienteEntity
+    private function cadastrarCliente(array $arrCliente = []): ClienteEntity
     {
         $arrParamsCliente = [];
         if (isset($arrCliente[self::NO_COL_NASCIMENTO]) && !empty($arrCliente[self::NO_COL_NASCIMENTO]) &&
-            $dtNascimneto = DateTime::createFromFormat('d/m/Y', $arrCliente[self::NO_COL_NASCIMENTO])
+            $dtNascimento = DateTime::createFromFormat('d/m/Y', $arrCliente[self::NO_COL_NASCIMENTO])
         ) {
-            $arrParamsCliente[self::NO_COL_NASCIMENTO] = $dtNascimneto;
+            $arrParamsCliente[self::NO_COL_NASCIMENTO] = $dtNascimento;
         }
 
         $cliente = ClienteEntity::create(array_merge($arrParamsCliente, [
@@ -256,15 +274,11 @@ class ImportCSV extends Command
             'id_usuario' => self::ID_USUARIO,
         ]));
 
-        if ($strIdImportacao) {
-            $validate = new ImportacaoValidate;
-            $validate->validarUuid($strIdImportacao);
-            ImportacaoClienteEntity::create([
-                'id_importacao_cliente' => Uuid::generate()->string,
-                'id_importacao' => $strIdImportacao,
-                'id_cliente' => $cliente->id_cliente,
-            ]);
-        }
+        ImportacaoClienteEntity::create([
+            'id_importacao_cliente' => Uuid::generate()->string,
+            'id_importacao' => $this->objImportacao->id_importacao,
+            'id_cliente' => $cliente->id_cliente,
+        ]);
 
         return $cliente;
     }
@@ -364,15 +378,26 @@ class ImportCSV extends Command
         }
     }
 
-//    private function excluirCliente()
-//    {
-//        DB::table('tb_cliente')->update([
-//            'dt_exclusao' => new DateTime,
-//            'id_usuario'  => self::ID_USUARIO
-//        ]);
-//
-//        $record = $this->model->find($id);
-//        ;
-//        return $record->update();
-//    }
+    /**
+     * @param array $arrCliente
+     * @return bool
+     * @throws Exception
+     */
+    private function permiteCadastrarPelaIdade($arrCliente = [])
+    {
+        // Verifica se a importacao deseja excluir idosos e
+        // se o cliente possui data de nascimento informada
+        if ($this->objImportacao->in_permite_idoso ||
+            !isset($arrCliente[self::NO_COL_NASCIMENTO]) ||
+            empty($arrCliente[self::NO_COL_NASCIMENTO])
+        ) {
+            return true;
+        }
+
+        // Verifica se a data de nascimento ultrapassa a data limite para IDOSO
+        $dataNascimentoLimite = new DateTime;
+        $dataNascimentoLimite->sub(new DateInterval('P' . self::IDADE_IDOSO . 'Y'));
+        return DateTime::createFromFormat('d/m/Y', $arrCliente[self::NO_COL_NASCIMENTO]) &&
+            DateTime::createFromFormat('d/m/Y', $arrCliente[self::NO_COL_NASCIMENTO]) > $dataNascimentoLimite;
+    }
 }
