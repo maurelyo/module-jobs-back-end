@@ -30,6 +30,7 @@ class ProcessarImportacao implements ShouldQueue
     public function __construct(AnexoEntity $objAnexo)
     {
         $this->objAnexo = $objAnexo;
+        $this->connection = 'database';
     }
 
     /**
