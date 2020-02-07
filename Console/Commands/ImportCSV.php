@@ -146,7 +146,7 @@ class ImportCSV extends Command
             $arrResult = $this->insert($arrCarga);
 
             DB::commit();
-            $this->importacaoService->alterarPosCarga($this->objImportacao->id_importacao, $arrResult);
+            $this->importacaoService->alterarPatch($this->objImportacao->id_importacao, $arrResult);
         } catch (Exception $exception) {
             DB::rollBack();
             Log::error('Falha ao importar CSV: ' . $exception->getMessage());
