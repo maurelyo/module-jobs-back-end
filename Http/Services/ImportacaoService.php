@@ -52,11 +52,12 @@ class ImportacaoService
      * @return ImportacaoEntity
      * @throws Exception
      */
-    public function cadastrar(array $arrParams = array())
+    public function cadastrar(array $arrParams = array()): ImportacaoEntity
     {
         $this->importacaoValidate->validar($arrParams);
         $objImportacao = new ImportacaoEntity();
         $this->popular($objImportacao, $arrParams);
+        $objImportacao->dt_cadastro = new DateTime;
         $objImportacao->save();
         return $objImportacao;
     }
@@ -66,7 +67,7 @@ class ImportacaoService
      * @param array $arrParams
      * @throws Exception
      */
-    private function popular(ImportacaoEntity $objImportacao, array $arrParams)
+    private function popular(ImportacaoEntity $objImportacao, array $arrParams): void
     {
         $objImportacao->no_importacao = $arrParams['no_importacao'];
         $objImportacao->ds_cabecalho = $arrParams['ds_cabecalho'];
@@ -76,7 +77,6 @@ class ImportacaoService
         $objImportacao->in_importar_endereco = $arrParams['in_importar_endereco'];
         $objImportacao->qt_sucesso = isset($arrParams['qt_sucesso']) ? $arrParams['qt_sucesso'] : null;
         $objImportacao->qt_falha = isset($arrParams['qt_falha']) ? $arrParams['qt_falha'] : null;
-        $objImportacao->dt_alteracao = new DateTime;
         $objImportacao->id_usuario = Auth::user()->getAuthIdentifier();
     }
 
@@ -86,12 +86,38 @@ class ImportacaoService
      * @return mixed
      * @throws Exception
      */
-    public function alterar($id, array $arrParams = array())
+    public function alterar($id, array $arrParams = array()): ImportacaoEntity
     {
         $this->importacaoValidate->validar($arrParams);
         $objImportacao = $this->recuperar($id);
         $this->popular($objImportacao, $arrParams);
         $objImportacao->save();
+        return $objImportacao;
+    }
+
+    /**
+     * @param $id
+     * @param array $arrParams
+     * @return ImportacaoEntity
+     * @throws Exception
+     */
+    public function alterarPosCarga($id, array $arrParams = array()): ImportacaoEntity
+    {
+        $objImportacao = ImportacaoEntity::find($id);//$this->recuperar($id);
+
+        if (isset($arrParams['qt_sucesso'])) {
+            $this->importacaoValidate->validarQuantidadeSucesso($arrParams);
+            $objImportacao->qt_sucesso = $arrParams['qt_sucesso'];
+        }
+
+        if (isset($arrParams['qt_falha'])) {
+            $this->importacaoValidate->validarQuantidadeFalha($arrParams);
+            $objImportacao->qt_falha = $arrParams['qt_falha'];
+        }
+
+        $objImportacao->dt_alteracao = new DateTime;
+        $objImportacao->save();
+
         return $objImportacao;
     }
 

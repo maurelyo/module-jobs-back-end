@@ -26,11 +26,11 @@ class ImportacaoClienteEntity extends Model
     /**
      * @var string
      */
-    protected $table = 'tb_cliente_endereco';
+    protected $table = 'tb_importacao_cliente';
     /**
      * @var string
      */
-    protected $primaryKey = 'id_cliente_endereco';
+    protected $primaryKey = 'id_importacao_cliente';
     /**
      * @var string
      */
@@ -41,7 +41,7 @@ class ImportacaoClienteEntity extends Model
      * @var array
      */
     protected $fillable = [
+        'id_importacao',
         'id_cliente',
-        'id_endereco',
     ];
 }

@@ -25,7 +25,7 @@ class CreateImportacaoTable extends Migration
             $table->integer('qt_sucesso')->nullable();
             $table->integer('qt_falha')->nullable();
             $table->timestamp('dt_exclusao')->nullable();
-            $table->timestamp('dt_alteracao')->useCurrent();
+            $table->timestamp('dt_alteracao')->nullable();
             $table->integer('id_usuario')->useCurrent();
             $table->foreign('id_usuario')->references('id')->on('users');
         });
