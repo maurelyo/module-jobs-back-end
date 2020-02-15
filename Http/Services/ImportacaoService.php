@@ -3,8 +3,10 @@
 namespace App\Modules\Importacao\Http\Services;
 
 use App\Core\Exceptions\BusinessException;
+use App\Modules\Importacao\Domain\ImportacaoClienteRepository;
 use App\Modules\Importacao\Domain\ImportacaoEntity;
 use App\Modules\Importacao\Domain\ImportacaoRepository;
+use App\Modules\Importacao\Jobs\ExcluirImportacao;
 use App\Modules\Importacao\Validate\ImportacaoValidate;
 use DateTime;
 use Exception;
@@ -21,6 +23,10 @@ class ImportacaoService
      */
     private $importacaoRepository;
     /**
+     * @var ImportacaoClienteRepository
+     */
+    private $importacaoClienteRepository;
+    /**
      * @var ImportacaoValidate
      */
     private $importacaoValidate;
@@ -29,14 +35,17 @@ class ImportacaoService
      * ImportacaoService constructor.
      * @param ImportacaoRepository $importacaoRepository
      * @param ImportacaoValidate $importacaoValidate
+     * @param ImportacaoClienteRepository $importacaoClienteRepository
      */
     public function __construct(
         ImportacaoRepository $importacaoRepository,
-        ImportacaoValidate $importacaoValidate
+        ImportacaoValidate $importacaoValidate,
+        ImportacaoClienteRepository $importacaoClienteRepository
     )
     {
         $this->importacaoRepository = $importacaoRepository;
         $this->importacaoValidate = $importacaoValidate;
+        $this->importacaoClienteRepository = $importacaoClienteRepository;
     }
 
     /**
@@ -144,6 +153,21 @@ class ImportacaoService
     {
         $objImportacao = $this->recuperar($id);
         $this->importacaoRepository->delete($id);
+
+        // Dispara o JOB para excluir os clientes em background
+        ExcluirImportacao::dispatch($objImportacao);
         return $objImportacao;
+    }
+
+    /**
+     * Exclui fiscamente os clientes que não possuírem atendimentos
+     * @param ImportacaoEntity $objImportacao
+     */
+    public function excluirImportacaoCliente(ImportacaoEntity $objImportacao)
+    {
+        $arrClienteSemAtendimento = $this->importacaoClienteRepository->listarCliente($objImportacao)->get();
+        foreach ($arrClienteSemAtendimento as $objCliente) {
+            $this->importacaoClienteRepository->excluirClienteFisicamente($objCliente->id_cliente);
+        }
     }
 }
