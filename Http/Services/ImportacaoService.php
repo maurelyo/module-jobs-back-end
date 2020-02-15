@@ -6,6 +6,7 @@ use App\Core\Exceptions\BusinessException;
 use App\Modules\Importacao\Domain\ImportacaoClienteRepository;
 use App\Modules\Importacao\Domain\ImportacaoEntity;
 use App\Modules\Importacao\Domain\ImportacaoRepository;
+use App\Modules\Importacao\Jobs\ExcluirImportacao;
 use App\Modules\Importacao\Validate\ImportacaoValidate;
 use DateTime;
 use Exception;
@@ -151,16 +152,18 @@ class ImportacaoService
     public function excluir($id)
     {
         $objImportacao = $this->recuperar($id);
-        $this->excluirImportacaoCliente($objImportacao);
         $this->importacaoRepository->delete($id);
+
+        // Dispara o JOB para excluir os clientes em background
+        ExcluirImportacao::dispatch($objImportacao);
         return $objImportacao;
     }
 
     /**
      * Exclui fiscamente os clientes que não possuírem atendimentos
-     * @param $objImportacao
+     * @param ImportacaoEntity $objImportacao
      */
-    private function excluirImportacaoCliente($objImportacao)
+    public function excluirImportacaoCliente(ImportacaoEntity $objImportacao)
     {
         $arrClienteSemAtendimento = $this->importacaoClienteRepository->listarCliente($objImportacao)->get();
         foreach ($arrClienteSemAtendimento as $objCliente) {
