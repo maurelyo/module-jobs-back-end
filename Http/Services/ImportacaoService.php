@@ -3,6 +3,7 @@
 namespace App\Modules\Importacao\Http\Services;
 
 use App\Core\Exceptions\BusinessException;
+use App\Modules\Importacao\Domain\ImportacaoClienteRepository;
 use App\Modules\Importacao\Domain\ImportacaoEntity;
 use App\Modules\Importacao\Domain\ImportacaoRepository;
 use App\Modules\Importacao\Validate\ImportacaoValidate;
@@ -21,6 +22,10 @@ class ImportacaoService
      */
     private $importacaoRepository;
     /**
+     * @var ImportacaoClienteRepository
+     */
+    private $importacaoClienteRepository;
+    /**
      * @var ImportacaoValidate
      */
     private $importacaoValidate;
@@ -29,14 +34,17 @@ class ImportacaoService
      * ImportacaoService constructor.
      * @param ImportacaoRepository $importacaoRepository
      * @param ImportacaoValidate $importacaoValidate
+     * @param ImportacaoClienteRepository $importacaoClienteRepository
      */
     public function __construct(
         ImportacaoRepository $importacaoRepository,
-        ImportacaoValidate $importacaoValidate
+        ImportacaoValidate $importacaoValidate,
+        ImportacaoClienteRepository $importacaoClienteRepository
     )
     {
         $this->importacaoRepository = $importacaoRepository;
         $this->importacaoValidate = $importacaoValidate;
+        $this->importacaoClienteRepository = $importacaoClienteRepository;
     }
 
     /**
@@ -143,7 +151,20 @@ class ImportacaoService
     public function excluir($id)
     {
         $objImportacao = $this->recuperar($id);
+        $this->excluirImportacaoCliente($objImportacao);
         $this->importacaoRepository->delete($id);
         return $objImportacao;
+    }
+
+    /**
+     * Exclui fiscamente os clientes que não possuírem atendimentos
+     * @param $objImportacao
+     */
+    private function excluirImportacaoCliente($objImportacao)
+    {
+        $arrClienteSemAtendimento = $this->importacaoClienteRepository->listarCliente($objImportacao)->get();
+        foreach ($arrClienteSemAtendimento as $objCliente) {
+            $this->importacaoClienteRepository->excluirClienteFisicamente($objCliente->id_cliente);
+        }
     }
 }

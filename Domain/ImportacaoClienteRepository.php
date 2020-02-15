@@ -5,6 +5,8 @@ namespace App\Modules\Importacao\Domain;
 
 
 use App\Core\Domain\AbstractRepository;
+use App\Modules\Apolo\Domain\CarteiraClienteEntity;
+use App\Modules\Cliente\Domain\ClienteEntity;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -23,32 +25,129 @@ class ImportacaoClienteRepository extends AbstractRepository
     }
 
     /**
-     * @param $strIdCliente
+     * @param ImportacaoEntity $objImportacao
+     * @param bool $booClienteComAtendimento
      * @return Builder
      */
-    public function listar(string $strIdCliente): Builder
+    public function listarCliente(ImportacaoEntity $objImportacao, $booClienteComAtendimento = false): Builder
     {
-        return DB::table('tb_cliente_endereco as ce')->select([
-            'e.id_endereco',
-            'te.id_tipo_endereco',
-            'te.no_tipo_endereco',
-            'uf.id_unidade_federativa',
-            'uf.no_unidade_federativa',
-            'uf.sg_unidade_federativa',
-            'e.co_cep',
-            'e.ds_logradouro',
-            'e.co_numero',
-            'e.no_cidade',
-            'e.no_bairro',
-            'e.ds_referencia',
-            'e.dt_alteracao',
-            'e.id_usuario',
+        $mixRetorno = DB::table('tb_importacao_cliente as ic')->select([
+            'ic.id_cliente',
         ])
-            ->join('tb_cliente as c', 'c.id_cliente', '=', 'ce.id_cliente')
-            ->join('tb_endereco as e', 'e.id_endereco', '=', 'ce.id_endereco')
-            ->join('tb_tipo_endereco as te', 'e.id_tipo_endereco', '=', 'te.id_tipo_endereco')
-            ->join('tb_unidade_federativa as uf', 'e.id_unidade_federativa', '=', 'uf.id_unidade_federativa')
-            ->where('ce.id_cliente', $strIdCliente)
-            ->whereNull(['e.dt_exclusao']);
+            ->leftJoin('tb_atendimento as a', 'a.id_cliente', '=', 'ic.id_cliente')
+            ->where('ic.id_importacao', $objImportacao->id_importacao);
+
+        return $booClienteComAtendimento ?
+            $mixRetorno->whereNotNull('a.id_atendimento') :
+            $mixRetorno->whereNull('a.id_atendimento');
+    }
+
+    public function excluirClienteFisicamente($strIdCliente)
+    {
+        $this->excluirClienteTelefone($strIdCliente)
+            ->excluirClienteEmail($strIdCliente)
+            ->excluirClienteEndereco($strIdCliente)
+            ->excluirClienteCarteira($strIdCliente)
+            ->excluirClienteImportacao($strIdCliente)
+            ->excluirCliente($strIdCliente);
+    }
+
+    /**
+     * @param $strIdCliente
+     * @return $this
+     */
+    private function excluirCliente($strIdCliente)
+    {
+        ClienteEntity::where('id_cliente', $strIdCliente)->delete();
+        return $this;
+    }
+
+    /**
+     * @param $strIdCliente
+     * @return $this
+     */
+    private function excluirClienteImportacao($strIdCliente)
+    {
+        ImportacaoClienteEntity::where('id_cliente', $strIdCliente)->delete();
+        return $this;
+    }
+
+    /**
+     * @param $strIdCliente
+     * @return $this
+     */
+    private function excluirClienteCarteira($strIdCliente)
+    {
+        CarteiraClienteEntity::where('id_cliente', $strIdCliente)->delete();
+        return $this;
+    }
+
+    /**
+     * @param $strIdCliente
+     * @return $this
+     */
+    private function excluirClienteTelefone($strIdCliente)
+    {
+        $queryBuilder = DB::table('tb_cliente_telefone as ct')
+            ->where('ct.id_cliente', $strIdCliente);
+        $arrWhere = [];
+        foreach ($queryBuilder->get() as $objResult) {
+            $arrWhere[] = $objResult->id_telefone;
+        }
+        $queryBuilder->delete();
+
+        if ($arrWhere) {
+            DB::table('tb_telefone as t')
+                ->join('tb_cliente_telefone as ct', 't.id_telefone', '=', 'ct.id_telefone')
+                ->where('ct.id_telefone', $arrWhere)
+                ->delete();
+        }
+        return $this;
+    }
+
+    /**
+     * @param $strIdCliente
+     * @return $this
+     */
+    private function excluirClienteEmail($strIdCliente)
+    {
+        $queryBuilder = DB::table('tb_cliente_email as ce')
+            ->where('ce.id_cliente', $strIdCliente);
+        $arrWhere = [];
+        foreach ($queryBuilder->get() as $objResult) {
+            $arrWhere[] = $objResult->id_email;
+        }
+        $queryBuilder->delete();
+
+        if ($arrWhere) {
+            DB::table('tb_email as e')
+                ->join('tb_cliente_email as ce', 'e.id_email', '=', 'ce.id_email')
+                ->where('ce.id_email', $arrWhere)
+                ->delete();
+        }
+        return $this;
+    }
+
+    /**
+     * @param $strIdCliente
+     * @return $this
+     */
+    private function excluirClienteEndereco($strIdCliente)
+    {
+        $queryBuilder = DB::table('tb_cliente_endereco as ce')
+            ->where('ce.id_cliente', $strIdCliente);
+        $arrWhere = [];
+        foreach ($queryBuilder->get() as $objResult) {
+            $arrWhere[] = $objResult->id_endereco;
+        }
+        $queryBuilder->delete();
+
+        if ($arrWhere) {
+            DB::table('tb_endereco as e')
+                ->join('tb_cliente_endereco as ce', 'e.id_endereco', '=', 'ce.id_endereco')
+                ->where('ce.id_endereco', $arrWhere)
+                ->delete();
+        }
+        return $this;
     }
 }
