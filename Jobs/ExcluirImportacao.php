@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Class ExcluirImportacao
@@ -42,6 +43,8 @@ class ExcluirImportacao implements ShouldQueue
      */
     public function handle(ImportacaoService $importacaoService)
     {
+        Log::info('Iniciando exclusao de clientes da importacao: ' . $this->objImportacao);
         $importacaoService->excluirImportacaoCliente($this->objImportacao);
+        Log::info('Fim da exclusao');
     }
 }
