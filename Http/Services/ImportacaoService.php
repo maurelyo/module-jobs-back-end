@@ -11,6 +11,8 @@ use App\Modules\Importacao\Validate\ImportacaoValidate;
 use DateTime;
 use Exception;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Class ImportacaoService
@@ -18,6 +20,8 @@ use Illuminate\Support\Facades\Auth;
  */
 class ImportacaoService
 {
+    const RANGE_CHUNK = 5;
+
     /**
      * @var ImportacaoRepository
      */
@@ -165,9 +169,28 @@ class ImportacaoService
      */
     public function excluirImportacaoCliente(ImportacaoEntity $objImportacao)
     {
-        $arrClienteSemAtendimento = $this->importacaoClienteRepository->listarCliente($objImportacao)->get();
-        foreach ($arrClienteSemAtendimento as $objCliente) {
-            $this->importacaoClienteRepository->excluirClienteFisicamente($objCliente->id_cliente);
+        DB::beginTransaction();
+        try {
+            $arrClienteSemAtendimento = $this->importacaoClienteRepository->listarCliente($objImportacao)->get();
+
+            $sucesso = 0;
+            $chunk = 0;
+
+            Log::info('Início da exclusao fisica de ' . count($arrClienteSemAtendimento) . ' registros.');
+            foreach ($arrClienteSemAtendimento as $objCliente) {
+                $chunk++;
+                $this->importacaoClienteRepository->excluirClienteFisicamente($objCliente->id_cliente);
+                $sucesso++;
+                if ($chunk === self::RANGE_CHUNK) {
+                    $chunk = 0;
+                    DB::commit();
+                }
+            }
+            DB::commit();
+            Log::info("Fim da exclusao: {$sucesso} registros com sucesso.");
+        } catch (Exception $exception) {
+            DB::rollBack();
+            Log::error("Falha excluir importacao {$objImportacao->id_importacao}: " . $exception->getMessage());
         }
     }
 }
