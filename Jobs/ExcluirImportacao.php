@@ -25,6 +25,13 @@ class ExcluirImportacao implements ShouldQueue
     protected $objImportacao;
 
     /**
+     * The number of seconds the job can run before timing out.
+     *
+     * @var int
+     */
+    public $timeout = 600;
+
+    /**
      * ExcluirImportacao constructor.
      * @param ImportacaoEntity $objImportacao
      */
