@@ -2,6 +2,7 @@
 
 namespace App\Modules\Importacao\Console\Commands;
 
+use App\Modules\Apolo\Http\Services\CarteiraService;
 use App\Modules\Cliente\Domain\ClienteEntity;
 use App\Modules\ClienteContato\Domain\ClienteEmailEntity;
 use App\Modules\ClienteContato\Domain\ClienteTelefoneEntity;
@@ -116,15 +117,22 @@ class ImportCSV extends Command
     private $objImportacao;
 
     /**
+     * @var CarteiraService
+     */
+    private $carteiraService;
+
+    /**
      * Create a new command instance.
      *
      * ImportCSV constructor.
      * @param ImportacaoService $importacaoService
+     * @param CarteiraService $carteiraService
      */
-    public function __construct(ImportacaoService $importacaoService)
+    public function __construct(ImportacaoService $importacaoService, CarteiraService $carteiraService)
     {
         parent::__construct();
         $this->importacaoService = $importacaoService;
+        $this->carteiraService = $carteiraService;
     }
 
     /**
@@ -145,7 +153,11 @@ class ImportCSV extends Command
             $arrResult = $this->insert($arrCarga);
 
             DB::commit();
+            // Atualiza a data de finalizacao da importação
             $this->importacaoService->alterarPatch($this->objImportacao->id_importacao, $arrResult);
+
+            // Cadastra os novos clientes na carteira dos funcionarios
+            $this->carteiraService->cadastrarEmMassa($this->objImportacao->id_importacao);
         } catch (Exception $exception) {
             Log::error('Falha ao importar CSV: ' . $exception->getMessage());
         }
