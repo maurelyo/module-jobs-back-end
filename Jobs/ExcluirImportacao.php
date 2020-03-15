@@ -50,7 +50,10 @@ class ExcluirImportacao implements ShouldQueue
      */
     public function handle(ImportacaoService $importacaoService)
     {
-        Log::info('Iniciando exclusao de clientes da importacao: ' . $this->objImportacao);
+        Log::info(
+            'Iniciando exclusao de clientes da importacao ID: ' . $this->objImportacao->id_importacao .
+            ', Título: ' . $this->objImportacao->no_importacao
+        );
         $importacaoService->excluirImportacaoCliente($this->objImportacao);
         Log::info('Fim da exclusao');
     }

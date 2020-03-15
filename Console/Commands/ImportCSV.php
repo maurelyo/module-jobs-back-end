@@ -34,7 +34,7 @@ use Webpatser\Uuid\Uuid;
 class ImportCSV extends Command
 {
     const ID_USUARIO = 2;
-    const RANGE_CHUNK_INSERT = 7;
+    const RANGE_CHUNK_INSERT = 5;
     const ID_CONFIG_ATLAS = 'dbc53bcb-ab57-4db8-b7b3-46955a7ff2f4';
     const IDADE_IDOSO = 65;
 
@@ -133,7 +133,6 @@ class ImportCSV extends Command
      */
     public function handle()
     {
-        DB::beginTransaction();
         try {
             $this->objImportacao = $this->importacaoService->recuperar($this->argument('id_importacao'));
             $strNoArquivo = $this->argument('no_hash_anexo');
@@ -148,43 +147,8 @@ class ImportCSV extends Command
             DB::commit();
             $this->importacaoService->alterarPatch($this->objImportacao->id_importacao, $arrResult);
         } catch (Exception $exception) {
-            DB::rollBack();
             Log::error('Falha ao importar CSV: ' . $exception->getMessage());
         }
-    }
-
-    /**
-     * @param string $filename
-     * @param string $delimiter
-     * @return array|bool
-     */
-    private function csvToArray($filename = '', $delimiter = ';')
-    {
-        if (!file_exists($filename) || !is_readable($filename)) {
-            return false;
-        }
-
-        $header = null;
-        $data = array();
-        if (($handle = fopen($filename, 'r')) !== false) {
-            while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
-                if (!$header) {
-                    $rowFormatted = [];
-                    foreach ($row as $titulo) {
-                        if (substr($titulo, 0, 3) === '﻿') {
-                            $titulo = substr($titulo, 3);
-                        }
-                        $rowFormatted[] = trim($titulo);
-                    }
-                    $header = $rowFormatted;
-                } else {
-                    $data[] = array_combine($header, $row);
-                }
-            }
-            fclose($handle);
-        }
-
-        return $data;
     }
 
     /**
@@ -199,6 +163,7 @@ class ImportCSV extends Command
         $chunk = 0;
 
         Log::info('Início da carga no banco de dados.');
+        DB::beginTransaction();
         foreach ($arrCarga as $arrCliente) {
             $chunk++;
             try {
@@ -228,17 +193,20 @@ class ImportCSV extends Command
                     $this->cadastrarEmail($cliente, $arrCliente);
                 }
 
-                $sucesso++;
                 if ($chunk === self::RANGE_CHUNK_INSERT) {
                     $chunk = 0;
                     DB::commit();
                 }
+                $sucesso++;
             } catch (Exception $e) {
+                DB::rollBack();
                 Log::notice($e->getMessage());
                 $falha++;
                 continue;
             }
         }
+        // Caso o numero de sucesso seja menor que o range nao fez o commit
+        $sucesso = $sucesso < self::RANGE_CHUNK_INSERT ? 0 : $sucesso;
 
         Log::info('Fim da carga: ' .
             $sucesso . ' registros com sucesso, ' .
@@ -399,5 +367,39 @@ class ImportCSV extends Command
         $dataNascimentoLimite->sub(new DateInterval('P' . self::IDADE_IDOSO . 'Y'));
         return DateTime::createFromFormat('d/m/Y', $arrCliente[self::NO_COL_NASCIMENTO]) &&
             DateTime::createFromFormat('d/m/Y', $arrCliente[self::NO_COL_NASCIMENTO]) > $dataNascimentoLimite;
+    }
+
+    /**
+     * @param string $filename
+     * @param string $delimiter
+     * @return array|bool
+     */
+    private function csvToArray($filename = '', $delimiter = ';')
+    {
+        if (!file_exists($filename) || !is_readable($filename)) {
+            return false;
+        }
+
+        $header = null;
+        $data = array();
+        if (($handle = fopen($filename, 'r')) !== false) {
+            while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
+                if (!$header) {
+                    $rowFormatted = [];
+                    foreach ($row as $titulo) {
+                        if (substr($titulo, 0, 3) === '﻿') {
+                            $titulo = substr($titulo, 3);
+                        }
+                        $rowFormatted[] = strtolower(trim($titulo));
+                    }
+                    $header = $rowFormatted;
+                } else {
+                    $data[] = array_combine($header, $row);
+                }
+            }
+            fclose($handle);
+        }
+
+        return $data;
     }
 }
